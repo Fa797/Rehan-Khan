@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User biometric profile, active diet persona, and daily fitness, nutrition, and hydration targets.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase user UID." },
+        "displayName": { "type": "string", "description": "User display name (1-60 chars)." },
+        "weightKg": { "type": "number", "description": "Body weight in kilograms (25-300)." },
+        "heightCm": { "type": "number", "description": "Height in centimeters (100-250)." },
+        "age": { "type": "integer", "description": "User age in years (13-110)." },
+        "gender": { "type": "string", "enum": ["MALE", "FEMALE", "OTHER"] },
+        "activityLevel": { "type": "string", "enum": ["SEDENTARY", "LIGHT", "MODERATE", "ACTIVE", "ATHLETE"] },
+        "fitnessGoal": { "type": "string", "enum": ["FAT_LOSS", "MAINTENANCE", "MUSCLE_GAIN", "ENDURANCE"] },
+        "dietPersonaId": { "type": "string", "description": "Selected diet plan persona identifier." },
+        "dailyCalorieGoal": { "type": "integer", "description": "Daily calorie target in kcal (1000-8000)." },
+        "dailyProteinGoalG": { "type": "integer", "description": "Daily protein target in grams (30-500)." },
+        "dailyCarbsGoalG": { "type": "integer", "description": "Daily carbohydrate target in grams (20-900)." },
+        "dailyFatGoalG": { "type": "integer", "description": "Daily fat target in grams (15-300)." },
+        "dailyWaterGoalMl": { "type": "integer", "description": "Daily hydration target in milliliters (500-10000)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "weightKg",
+        "heightCm",
+        "age",
+        "gender",
+        "activityLevel",
+        "fitnessGoal",
+        "dietPersonaId",
+        "dailyCalorieGoal",
+        "dailyProteinGoalG",
+        "dailyCarbsGoalG",
+        "dailyFatGoalG",
+        "dailyWaterGoalMl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutLog": {
+      "title": "WorkoutLog",
+      "description": "Completed fitness training session logged by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "programId": { "type": "string", "description": "Workout program identifier." },
+        "programTitle": { "type": "string", "description": "Human-readable workout title." },
+        "category": { "type": "string", "enum": ["STRENGTH", "HIIT", "MOBILITY", "CORE", "CARDIO"] },
+        "durationMinutes": { "type": "integer", "description": "Workout duration in minutes (1-300)." },
+        "caloriesBurned": { "type": "integer", "description": "Estimated kcal burned (0-3000)." },
+        "completedExercises": { "type": "integer", "description": "Number of exercises completed (1-50)." },
+        "dateKey": { "type": "string", "description": "Local date key YYYY-MM-DD." },
+        "notes": { "type": "string", "description": "Optional workout notes (0-200 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "programId",
+        "programTitle",
+        "category",
+        "durationMinutes",
+        "caloriesBurned",
+        "completedExercises",
+        "dateKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MealLog": {
+      "title": "MealLog",
+      "description": "Logged meal or snack with macronutrient breakdown.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "name": { "type": "string", "description": "Meal or food name (1-80 chars)." },
+        "mealType": { "type": "string", "enum": ["BREAKFAST", "LUNCH", "DINNER", "SNACK"] },
+        "calories": { "type": "integer", "description": "Calories in kcal (0-5000)." },
+        "proteinG": { "type": "integer", "description": "Protein in grams (0-400)." },
+        "carbsG": { "type": "integer", "description": "Carbohydrates in grams (0-600)." },
+        "fatG": { "type": "integer", "description": "Fat in grams (0-300)." },
+        "dateKey": { "type": "string", "description": "Local date key YYYY-MM-DD." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "name",
+        "mealType",
+        "calories",
+        "proteinG",
+        "carbsG",
+        "fatG",
+        "dateKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WaterLog": {
+      "title": "WaterLog",
+      "description": "Single water intake entry in milliliters.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "amountMl": { "type": "integer", "description": "Water volume in ml (10-3000)." },
+        "dateKey": { "type": "string", "description": "Local date key YYYY-MM-DD." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "amountMl",
+        "dateKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, biometric stats, active diet plan persona, and daily targets."
+    },
+    "/users/{userId}/workoutLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WorkoutLog" },
+      "description": "User workout training history."
+    },
+    "/users/{userId}/nutritionLogs/{mealId}": {
+      "schema": { "$ref": "#/entities/MealLog" },
+      "description": "User daily meal and macronutrient logs."
+    },
+    "/users/{userId}/waterLogs/{entryId}": {
+      "schema": { "$ref": "#/entities/WaterLog" },
+      "description": "User daily water intake logs."
+    }
+  }
+}

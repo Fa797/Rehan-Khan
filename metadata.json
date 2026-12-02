@@ -1,0 +1,6 @@
+{
+  "name": "Forma",
+  "description": "Minimalist fitness trainer, workout & nutrition tracker, water intake monitor, and tailored diet plans.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

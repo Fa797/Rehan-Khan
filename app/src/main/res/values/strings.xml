@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Forma</string>
+    <string name="sign_in_headline">Move, nourish, hydrate.</string>
+    <string name="sign_in_subtitle">Minimalist personal training, macro tracking, hydration goals, and tailored diet blueprints synced to your account.</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_train">Train</string>
+    <string name="nav_nourish">Nourish</string>
+    <string name="nav_plans">Plans</string>
+    <string name="hydration_title">Hydration</string>
+    <string name="nutrition_title">Nutrition</string>
+    <string name="training_title">Trainer</string>
+    <string name="diet_plans_title">Diet Plans</string>
+</resources>

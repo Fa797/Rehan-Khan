@@ -1,0 +1,216 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default-deny everything unless explicitly matched
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.weightKg is number && data.weightKg >= 25 && data.weightKg <= 300 &&
+             data.heightCm is number && data.heightCm >= 100 && data.heightCm <= 250 &&
+             data.age is int && data.age >= 13 && data.age <= 110 &&
+             data.gender in ['MALE', 'FEMALE', 'OTHER'] &&
+             data.activityLevel in ['SEDENTARY', 'LIGHT', 'MODERATE', 'ACTIVE', 'ATHLETE'] &&
+             data.fitnessGoal in ['FAT_LOSS', 'MAINTENANCE', 'MUSCLE_GAIN', 'ENDURANCE'] &&
+             data.dietPersonaId is string && data.dietPersonaId.size() >= 1 && data.dietPersonaId.size() <= 64 &&
+             data.dailyCalorieGoal is int && data.dailyCalorieGoal >= 1000 && data.dailyCalorieGoal <= 8000 &&
+             data.dailyProteinGoalG is int && data.dailyProteinGoalG >= 30 && data.dailyProteinGoalG <= 500 &&
+             data.dailyCarbsGoalG is int && data.dailyCarbsGoalG >= 20 && data.dailyCarbsGoalG <= 900 &&
+             data.dailyFatGoalG is int && data.dailyFatGoalG >= 15 && data.dailyFatGoalG <= 300 &&
+             data.dailyWaterGoalMl is int && data.dailyWaterGoalMl >= 500 && data.dailyWaterGoalMl <= 10000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorkoutLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.programId is string && data.programId.size() >= 1 && data.programId.size() <= 64 &&
+             data.programTitle is string && data.programTitle.size() >= 1 && data.programTitle.size() <= 80 &&
+             data.category in ['STRENGTH', 'HIIT', 'MOBILITY', 'CORE', 'CARDIO'] &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 300 &&
+             data.caloriesBurned is int && data.caloriesBurned >= 0 && data.caloriesBurned <= 3000 &&
+             data.completedExercises is int && data.completedExercises >= 1 && data.completedExercises <= 50 &&
+             isValidDateKey(data.dateKey) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMealLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.mealType in ['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'] &&
+             data.calories is int && data.calories >= 0 && data.calories <= 5000 &&
+             data.proteinG is int && data.proteinG >= 0 && data.proteinG <= 400 &&
+             data.carbsG is int && data.carbsG >= 0 && data.carbsG <= 600 &&
+             data.fatG is int && data.fatG >= 0 && data.fatG <= 300 &&
+             isValidDateKey(data.dateKey) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWaterLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.amountMl is int && data.amountMl >= 10 && data.amountMl <= 3000 &&
+             isValidDateKey(data.dateKey) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- COLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'weightKg', 'heightCm', 'age', 'gender',
+                         'activityLevel', 'fitnessGoal', 'dietPersonaId', 'dailyCalorieGoal',
+                         'dailyProteinGoalG', 'dailyCarbsGoalG', 'dailyFatGoalG', 'dailyWaterGoalMl',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'weightKg', 'heightCm', 'age', 'gender',
+                         'activityLevel', 'fitnessGoal', 'dietPersonaId', 'dailyCalorieGoal',
+                         'dailyProteinGoalG', 'dailyCarbsGoalG', 'dailyFatGoalG', 'dailyWaterGoalMl',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'weightKg', 'heightCm', 'age', 'gender',
+                         'activityLevel', 'fitnessGoal', 'dietPersonaId', 'dailyCalorieGoal',
+                         'dailyProteinGoalG', 'dailyCarbsGoalG', 'dailyFatGoalG', 'dailyWaterGoalMl',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /workoutLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'programId', 'programTitle', 'category',
+                           'durationMinutes', 'caloriesBurned', 'completedExercises',
+                           'dateKey', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'programId', 'programTitle', 'category',
+                           'durationMinutes', 'caloriesBurned', 'completedExercises',
+                           'dateKey', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidWorkoutLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidWorkoutLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'programId', 'programTitle', 'category',
+                           'durationMinutes', 'caloriesBurned', 'completedExercises',
+                           'dateKey', 'notes', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /nutritionLogs/{mealId} {
+        allow get: if isOwner(userId) && isValidId(mealId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(mealId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'mealType', 'calories',
+                           'proteinG', 'carbsG', 'fatG', 'dateKey',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'mealType', 'calories',
+                           'proteinG', 'carbsG', 'fatG', 'dateKey',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMealLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(mealId) &&
+                         isValidMealLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'mealType', 'calories', 'proteinG',
+                           'carbsG', 'fatG', 'dateKey', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(mealId);
+      }
+
+      match /waterLogs/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'amountMl', 'dateKey', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'amountMl', 'dateKey', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidWaterLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidWaterLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'amountMl', 'dateKey', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+    }
+  }
+}
